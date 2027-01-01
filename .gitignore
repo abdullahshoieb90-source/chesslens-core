@@ -14,3 +14,14 @@ staticfiles/
 specifications/
 tests/test_games/
 imported_games/
+
+# Android build
+android/app/src/main/python/
+android/app/src/main/jniLibs/
+android/keystore/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml

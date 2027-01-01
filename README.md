@@ -162,6 +162,43 @@ App at [http://localhost:8000](http://localhost:8000).
 
 ---
 
+## Android app (APK)
+
+The whole server can also run **on the phone**: the APK embeds CPython, Django and
+the official Stockfish Android build, so no server or Docker is involved. The UI
+is the same one you get on desktop, loaded from a loopback server inside the app.
+
+**Get the APK**
+
+1. Open the [Actions](https://github.com/SailingSF/chesslens-core/actions/workflows/android-apk.yml)
+   tab → the latest **Android APK** run → download the `chesslens-apk-*` artifact, or
+2. grab the rolling build directly:
+   `https://github.com/SailingSF/chesslens-core/releases/download/apk-latest/chesslens.apk`
+
+Then install it (you may need to allow "install unknown apps" for your browser or
+file manager). Requires **arm64, Android 7.0+**. On first launch the app runs the
+migrations and probes the engine, which takes a few seconds.
+
+**Add your API key** in the app exactly as on desktop: pick a provider on the home
+page and paste your key. It is stored on the device (`localStorage`) and sent as
+an `X-<provider>-Key` header, never to a third party.
+
+**Build it yourself**
+
+```bash
+bash android/scripts/prepare-keystore.sh       # stable signing key
+bash android/scripts/fetch-stockfish.sh android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+cd android && gradle assembleRelease           # -> app/build/outputs/apk/release/
+```
+
+The workflow ([`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml))
+does the same on every push and attaches the APK to a release. Because the AI SDKs
+and PyYAML ship binary modules with no Android wheels, the APK uses the pure-Python
+stand-ins in [`android/pysrc/vendor/`](android/pysrc/vendor/README.md) instead. See
+[`android/README.md`](android/README.md) for the layout and limits.
+
+---
+
 ## Also in this repo
 
 - **`tests/optimize_classification.py`** — parameter optimizer used to tune the classification model against chess.com ground truth. Development tool.
