@@ -128,6 +128,31 @@ jobs:
           SUMMARY="${SUMMARY//$'\n'/'%0A'}"
           echo "::error title=Gradle failure::${SUMMARY}"
 
+      - name: Verify APK contents
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          unzip -o -q "$APK" -d /tmp/apkcheck "lib/arm64-v8a/libstockfish.so" "assets/chaquopy/app.zip" || true
+          ENGINE=/tmp/apkcheck/lib/arm64-v8a/libstockfish.so
+          {
+            echo "size: $(du -h "$APK" | cut -f1)"
+            echo "engine present in APK: $([ -f "$ENGINE" ] && echo yes || echo NO)"
+            [ -f "$ENGINE" ] && echo "engine ELF: $(file -b "$ENGINE")"
+            echo "python payload entries: $(unzip -l "$APK" | grep -c 'assets/chaquopy')"
+            echo "largest compressed entries:"
+            unzip -v "$APK" | awk 'NF>6 {printf "  %s %s\n", $2, $8}' | sort -rn | head -8
+            echo "signature:"
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" 2>&1 | head -4
+          } > /tmp/apk-report.txt 2>&1
+          cat /tmp/apk-report.txt
+          cat /tmp/apk-report.txt >> "$GITHUB_STEP_SUMMARY"
+          MSG="$(cat /tmp/apk-report.txt | cut -c1-300)"
+          MSG="${MSG//'%'/'%25'}"; MSG="${MSG//$'\n'/'%0A'}"
+          if [ ! -f "$ENGINE" ]; then
+            echo "::error title=APK missing engine::${MSG}"
+            exit 1
+          fi
+          echo "::warning title=APK report::${MSG}"
+
       - name: Collect APK
         run: |
           mkdir -p out
