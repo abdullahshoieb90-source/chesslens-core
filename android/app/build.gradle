@@ -1,0 +1,155 @@
+plugins {
+    id "com.android.application"
+    // Embeds CPython 3.11 and the Django app inside the APK.
+    id "com.chaquo.python"
+}
+
+// ---------------------------------------------------------------------------
+// Where the Python half of the app comes from
+// ---------------------------------------------------------------------------
+// The Django project is the repository root, so its packages are copied into
+// the directory Chaquopy packages (src/main/python) rather than duplicated.
+// android/pysrc adds the mobile bootstrap (server.py, settings, SDK shims).
+def repoRoot = rootProject.projectDir.parentFile
+def pyDest = file("src/main/python")
+
+tasks.register("syncPythonSources", Sync) {
+    from(repoRoot) {
+        include "manage.py"
+        include "config/**"
+        include "ui/**"
+        include "api/**"
+        include "game/**"
+        include "analysis/**"
+        include "explanation/**"
+        include "chess_engine/**"
+        include "chesscom/**"
+        // Not part of the running server.
+        exclude "**/__pycache__/**"
+        exclude "**/*.pyc"
+        exclude "**/tests.py"
+    }
+    from("$rootProject.projectDir/pysrc")
+    into pyDest
+}
+
+// The Stockfish binary has to live in jniLibs (see the note in settings) so the
+// system extracts it to the app's executable native library directory.
+def stockfishSo = file("src/main/jniLibs/arm64-v8a/libstockfish.so")
+tasks.register("fetchStockfish", Exec) {
+    onlyIf { !stockfishSo.exists() }
+    commandLine "bash", "$rootProject.projectDir/scripts/fetch-stockfish.sh", stockfishSo.absolutePath
+}
+
+// ---------------------------------------------------------------------------
+// Optional release signing — used by CI, ignored when absent.
+// ---------------------------------------------------------------------------
+def keystorePropsFile = file("$rootProject.projectDir/keystore/keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace "ai.chesslens.app"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "ai.chesslens.app"
+        minSdk 24
+        targetSdk 34
+        versionCode = (project.findProperty("appVersionCode") ?: 1).toString().toInteger()
+        versionName = (project.findProperty("appVersionName") ?: "1.0").toString()
+
+        // Stockfish ships as an arm64-v8a binary; every phone sold since ~2016
+        // is arm64. Add "x86_64" here only if you also supply that binary.
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile file(keystoreProps["storeFile"])
+                storePassword keystoreProps["storePassword"]
+                keyAlias keystoreProps["keyAlias"]
+                keyPassword keystoreProps["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    packaging {
+        jniLibs {
+            // Extract libs onto disk at install time. Required: the engine is
+            // executed as a process, and on API 29+ the only app directory you
+            // may execute from is the extracted native library directory.
+            useLegacyPackaging = true
+            keepDebugSymbols.add("**/libstockfish*.so")
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// Chaquopy: the Python runtime and the wheels it installs.
+// Only pure-Python dependencies are used here — the stock anthropic/openai
+// SDKs pull binary extension modules (jiter, pydantic-core) that cannot run on
+// Android, so android/pysrc ships thin httpx-based shims with the same API.
+chaquopy {
+    defaultConfig {
+        // The APK byte-compiles on first import; the build machine's Python is
+        // not necessarily the same patch release as the bundled runtime.
+        pyc {
+            src = false
+        }
+        // Chaquopy needs a Python on the build machine: it uses it to run pip
+        // and to decide which CPython runtime to ship. Override with
+        // -PbuildPython=/path/to/python3.11 (the CI does exactly that).
+        buildPython(project.findProperty("buildPython") ?: "python3")
+        pip {
+            install "django>=4.2,<5.2"
+            install "djangorestframework>=3.14"
+            install "django-cors-headers>=4.3"
+            install "uvicorn>=0.30"
+            install "python-chess>=1.10"
+            install "python-dotenv>=1.0"
+            install "httpx>=0.27"
+        }
+    }
+}
+
+// Anything that reads the Python source tree has to wait for the sync above,
+// otherwise Gradle reports an implicit-dependency error.
+tasks.matching { it.name.contains("Python") && it.name != "syncPythonSources" }
+        .configureEach { dependsOn "syncPythonSources" }
+
+tasks.named("preBuild") {
+    dependsOn "syncPythonSources"
+    dependsOn "fetchStockfish"
+}

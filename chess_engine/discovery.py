@@ -52,6 +52,12 @@ MAX_SCAN_DEPTH = 4
 # Directory names never worth descending into when hunting for binaries.
 _PRUNE_DIRS = {".git", "node_modules", "__pycache__", "tests", ".github"}
 
+# Executables are named "stockfish", "stockfish-16.1", … On Android the only
+# place an app may execute code from is its native library directory, and files
+# there must be named lib*.so — so the bundled engine is packaged as
+# libstockfish.so and has to be recognised by the same rule.
+_ENGINE_NAME_RE = re.compile(r"^(?:lib)?stockfish(?:[-_.].*)?$", re.IGNORECASE)
+
 
 def _looks_like_engine(entry: Path) -> bool:
     """True if `entry` is an executable file named like a Stockfish binary."""
@@ -62,7 +68,7 @@ def _looks_like_engine(entry: Path) -> bool:
         # e.g. SIP-protected entries under /usr/sbin on macOS raise
         # PermissionError from stat() when scanning $PATH.
         return False
-    if not entry.name.lower().startswith("stockfish"):
+    if not _ENGINE_NAME_RE.match(entry.name):
         return False
     # Skip docs/assets that happen to share the prefix.
     if entry.suffix.lower() in (".txt", ".md", ".pdf", ".html", ".o", ".a"):

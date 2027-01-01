@@ -1,0 +1,6 @@
+plugins {
+    id "com.android.application" version "8.5.2" apply false
+    // Chaquopy embeds CPython and runs the Django server inside the app process.
+    // The version comes from chaquopyVersion in gradle.properties (or -P).
+    id "com.chaquo.python" apply false
+}

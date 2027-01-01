@@ -1,0 +1,28 @@
+// Android build for ChessLens Core.
+//
+// The app runs the real Django server inside the APK (Chaquopy), so the whole
+// chess pipeline — Stockfish, analysis, explanation — runs on the phone.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        // Chaquopy mirrors its plugin here as well as on Maven Central.
+        maven { url "https://chaquo.com/maven" }
+    }
+    plugins {
+        // Chaquopy version = the CPython runtime that ships in the APK.
+        id "com.chaquo.python" version "16.1.0"
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url "https://chaquo.com/maven" }
+    }
+}
+
+rootProject.name = "ChessLens"
+include ":app"

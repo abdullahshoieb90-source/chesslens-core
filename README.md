@@ -162,6 +162,50 @@ App at [http://localhost:8000](http://localhost:8000).
 
 ---
 
+## Android app (APK)
+
+The whole server can also run **on the phone**: the APK embeds CPython, Django and
+the official Stockfish Android build, so no server or Docker is involved. The UI
+is the same one you get on desktop, loaded from a loopback server inside the app.
+
+**Get the APK**
+
+1. **Actions → Android APK →** the latest run → download the `chesslens-apk-*`
+   artifact, or
+2. use the rolling release: `.../releases/download/apk-latest/chesslens.apk`
+   (on the repository's **Releases** page, under "ChessLens APK — latest build").
+
+Then install it (you may need to allow "install unknown apps" for your browser or
+file manager). Requires **arm64, Android 7.0+**, and the download is about 75 MB
+because CPython, Django and the engine are all inside it. On first launch the app
+runs the migrations and probes the engine, which takes a few seconds.
+
+**Add your API key** in the app exactly as on desktop: pick a provider on the home
+page and paste your key. It is stored on the device (`localStorage`) and sent as
+an `X-<provider>-Key` header, never to a third party.
+
+Keep the app in the foreground while a review runs — Android may pause a
+backgrounded process mid-analysis. A full game review on a phone takes a few
+minutes; lower `STOCKFISH_DEFAULT_NODES` (see the table below) to speed it up.
+
+**Build it yourself**
+
+```bash
+bash android/scripts/prepare-keystore.sh       # stable signing key
+bash android/scripts/fetch-stockfish.sh android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+cd android && gradle assembleRelease \
+  -PbuildPython="$(command -v python3)"        # any Python 3.8–3.13 on PATH
+# -> app/build/outputs/apk/release/app-release.apk
+```
+
+The workflow ([`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml))
+does the same on every push and attaches the APK to a release. Because the AI SDKs
+and PyYAML ship binary modules with no Android wheels, the APK uses the pure-Python
+stand-ins in [`android/pysrc/vendor/`](android/pysrc/vendor/README.md) instead. See
+[`android/README.md`](android/README.md) for the layout and limits.
+
+---
+
 ## Also in this repo
 
 - **`tests/optimize_classification.py`** — parameter optimizer used to tune the classification model against chess.com ground truth. Development tool.

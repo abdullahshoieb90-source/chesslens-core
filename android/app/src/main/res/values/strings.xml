@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChessLens</string>
+    <string name="status_starting">Starting the analysis engine…</string>
+    <string name="status_loading">Loading ChessLens…</string>
+    <string name="status_failed">Couldn\'t start ChessLens.</string>
+    <string name="action_retry">Try again</string>
+</resources>
