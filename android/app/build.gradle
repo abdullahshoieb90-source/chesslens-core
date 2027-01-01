@@ -123,7 +123,10 @@ android {
 // Android, so android/pysrc ships thin httpx-based shims with the same API.
 chaquopy {
     defaultConfig {
-        buildPython "3.11"
+        // Chaquopy needs a Python on the build machine: it uses it to run pip
+        // and to decide which CPython runtime to ship. Override with
+        // -PbuildPython=/path/to/python3.11 (the CI does exactly that).
+        buildPython(project.findProperty("buildPython") ?: "python3")
         pip {
             install "django>=4.2,<5.2"
             install "djangorestframework>=3.14"

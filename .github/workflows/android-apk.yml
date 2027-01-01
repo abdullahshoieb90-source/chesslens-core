@@ -48,6 +48,12 @@ jobs:
           sed -i -E 's/id "com\.chaquo\.python" version "[^"]+"/id "com.chaquo.python" version "'"${{ inputs.chaquopy-version }}"'"/' android/settings.gradle
           grep -n "com.chaquo.python" android/settings.gradle
 
+      - name: Set up Python 3.11 (build-time interpreter for Chaquopy)
+        id: py
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Install Gradle 8.7
         run: |
           curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
@@ -104,7 +110,8 @@ jobs:
           set -o pipefail
           gradle --no-daemon assembleRelease \
             -PappVersionName="${{ steps.version.outputs.name }}" \
-            -PappVersionCode="${{ steps.version.outputs.code }}" 2>&1 | tee /tmp/build.log
+            -PappVersionCode="${{ steps.version.outputs.code }}" \
+            -PbuildPython="${{ steps.py.outputs.python-path }}" 2>&1 | tee /tmp/build.log
 
       # Build logs are not reachable from every environment, so surface the
       # interesting part as an annotation.
