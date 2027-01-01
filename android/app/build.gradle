@@ -123,6 +123,11 @@ android {
 // Android, so android/pysrc ships thin httpx-based shims with the same API.
 chaquopy {
     defaultConfig {
+        // The APK byte-compiles on first import; the build machine's Python is
+        // not necessarily the same patch release as the bundled runtime.
+        pyc {
+            src = false
+        }
         // Chaquopy needs a Python on the build machine: it uses it to run pip
         // and to decide which CPython runtime to ship. Override with
         // -PbuildPython=/path/to/python3.11 (the CI does exactly that).
@@ -138,6 +143,11 @@ chaquopy {
         }
     }
 }
+
+// Anything that reads the Python source tree has to wait for the sync above,
+// otherwise Gradle reports an implicit-dependency error.
+tasks.matching { it.name.contains("Python") && it.name != "syncPythonSources" }
+        .configureEach { dependsOn "syncPythonSources" }
 
 tasks.named("preBuild") {
     dependsOn "syncPythonSources"
