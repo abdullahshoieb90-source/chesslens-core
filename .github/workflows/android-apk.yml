@@ -90,9 +90,24 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: |
+          set -o pipefail
           gradle --no-daemon assembleRelease \
             -PappVersionName="${{ steps.version.outputs.name }}" \
-            -PappVersionCode="${{ steps.version.outputs.code }}"
+            -PappVersionCode="${{ steps.version.outputs.code }}" 2>&1 | tee /tmp/build.log
+
+      # Build logs are not reachable from every environment, so surface the
+      # interesting part as an annotation.
+      - name: Report build failure
+        if: failure()
+        run: |
+          LOG=/tmp/build.log
+          if [ ! -f "$LOG" ]; then echo "::error::Gradle produced no log"; exit 0; fi
+          echo "### Build log tail" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 "$LOG" >> "$GITHUB_STEP_SUMMARY" || true
+          SUMMARY="$(grep -nE 'What went wrong|Could not|error:|FAILURE:|Caused by|FAILED|Execution failed|BUILD' "$LOG" | tail -n 40 | cut -c1-300 || true)"
+          SUMMARY="${SUMMARY//'%'/'%25'}"
+          SUMMARY="${SUMMARY//$'\n'/'%0A'}"
+          echo "::error title=Gradle failure::${SUMMARY}"
 
       - name: Collect APK
         run: |

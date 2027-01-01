@@ -108,7 +108,7 @@ android {
             // executed as a process, and on API 29+ the only app directory you
             // may execute from is the extracted native library directory.
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libstockfish*.so"
+            keepDebugSymbols.add("**/libstockfish*.so")
         }
     }
 
