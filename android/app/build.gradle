@@ -58,8 +58,8 @@ android {
         applicationId "ai.chesslens.app"
         minSdk 24
         targetSdk 34
-        versionCode (project.findProperty("appVersionCode") ?: 1) as Integer
-        versionName (project.findProperty("appVersionName") ?: "1.0")
+        versionCode = (project.findProperty("appVersionCode") ?: 1).toString().toInteger()
+        versionName = (project.findProperty("appVersionName") ?: "1.0").toString()
 
         // Stockfish ships as an arm64-v8a binary; every phone sold since ~2016
         // is arm64. Add "x86_64" here only if you also supply that binary.
