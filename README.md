@@ -170,25 +170,32 @@ is the same one you get on desktop, loaded from a loopback server inside the app
 
 **Get the APK**
 
-1. Open the [Actions](https://github.com/SailingSF/chesslens-core/actions/workflows/android-apk.yml)
-   tab → the latest **Android APK** run → download the `chesslens-apk-*` artifact, or
-2. grab the rolling build directly:
-   `https://github.com/SailingSF/chesslens-core/releases/download/apk-latest/chesslens.apk`
+1. **Actions → Android APK →** the latest run → download the `chesslens-apk-*`
+   artifact, or
+2. use the rolling release: `.../releases/download/apk-latest/chesslens.apk`
+   (on the repository's **Releases** page, under "ChessLens APK — latest build").
 
 Then install it (you may need to allow "install unknown apps" for your browser or
-file manager). Requires **arm64, Android 7.0+**. On first launch the app runs the
-migrations and probes the engine, which takes a few seconds.
+file manager). Requires **arm64, Android 7.0+**, and the download is about 75 MB
+because CPython, Django and the engine are all inside it. On first launch the app
+runs the migrations and probes the engine, which takes a few seconds.
 
 **Add your API key** in the app exactly as on desktop: pick a provider on the home
 page and paste your key. It is stored on the device (`localStorage`) and sent as
 an `X-<provider>-Key` header, never to a third party.
+
+Keep the app in the foreground while a review runs — Android may pause a
+backgrounded process mid-analysis. A full game review on a phone takes a few
+minutes; lower `STOCKFISH_DEFAULT_NODES` (see the table below) to speed it up.
 
 **Build it yourself**
 
 ```bash
 bash android/scripts/prepare-keystore.sh       # stable signing key
 bash android/scripts/fetch-stockfish.sh android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
-cd android && gradle assembleRelease           # -> app/build/outputs/apk/release/
+cd android && gradle assembleRelease \
+  -PbuildPython="$(command -v python3)"        # any Python 3.8–3.13 on PATH
+# -> app/build/outputs/apk/release/app-release.apk
 ```
 
 The workflow ([`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml))

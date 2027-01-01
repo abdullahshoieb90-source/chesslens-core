@@ -36,7 +36,7 @@ printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties
 bash android/scripts/prepare-keystore.sh
 bash android/scripts/fetch-stockfish.sh android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
 
-cd android && gradle assembleRelease
+cd android && gradle assembleRelease -PbuildPython="$(command -v python3)"
 # -> android/app/build/outputs/apk/release/app-release.apk
 ```
 
@@ -46,6 +46,11 @@ dependencies through Chaquopy's pip.
 
 ## Notes and limits
 
+- **~75 MB download.** CPython's standard library (`stdlib-*.imy`) dominates;
+  the app therefore ships no stripped-down interpreter, just the real one.
+- **Keep the app in the foreground** while a review runs: Android can pause a
+  backgrounded process mid-analysis. Reviews are CPU-bound, so expect a phone to
+  get warm and to take a few minutes per game.
 - **arm64 only.** The bundled engine is `stockfish-android-armv8`; x86 phones and
   emulators need an extra binary and an `abiFilter` entry.
 - **Android 7.0+** (`minSdk 24`).
