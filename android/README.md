@@ -44,6 +44,16 @@ Gradle copies the Django packages from the repository root into
 `app/src/main/python` (via the `syncPythonSources` task) and installs the Python
 dependencies through Chaquopy's pip.
 
+## Signing
+
+CI signs every build with the same key, so a new APK installs straight over the
+previous one. The key is kept in the Actions cache (`chesslens-android-keystore-v1`);
+if you ever clear that cache, or move the build to another fork, the key changes
+and Android will refuse the update with *"App not installed"* — uninstall the old
+copy first (that also clears the saved API key), or pin your own key once by
+setting the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets.
+
 ## Notes and limits
 
 - **~75 MB download.** CPython's standard library (`stdlib-*.imy`) dominates;
