@@ -11,7 +11,8 @@ pluginManagement {
         maven { url "https://chaquo.com/maven" }
     }
     plugins {
-        id "com.chaquo.python" version "${gradle.chaquopyVersion ?: '16.1.0'}"
+        // Chaquopy version = the CPython runtime that ships in the APK.
+        id "com.chaquo.python" version "16.1.0"
     }
 }
 

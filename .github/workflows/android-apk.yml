@@ -13,6 +13,11 @@ on:
       - "v*"
   pull_request:
   workflow_dispatch:
+    inputs:
+      chaquopy-version:
+        description: "Chaquopy plugin version to use (blank = the default in settings.gradle)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -36,6 +41,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Select Chaquopy version
+        if: inputs.chaquopy-version != ''
+        run: |
+          sed -i -E 's/id "com\.chaquo\.python" version "[^"]+"/id "com.chaquo.python" version "'"${{ inputs.chaquopy-version }}"'"/' android/settings.gradle
+          grep -n "com.chaquo.python" android/settings.gradle
 
       - name: Install Gradle 8.7
         run: |
